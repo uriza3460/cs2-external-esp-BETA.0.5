@@ -1,83 +1,85 @@
-# 🕹️ CS2 External ESP | Recode
+# 🕹️ CS2 External ESP | Yeniden Doğuş
 
-Simple external ESP for Counter-Strike 2. After years of development the codebase has been modernized for clarity and ease of use, featuring a redesigned interface, noticeable performance improvements, several quality-of-life additions, and automatic offset scanning to help maintain compatibility through game updates.
+Counter-Strike 2 için sade ama güçlü bir harici ESP. Yıllar süren geliştirmenin ardından kod tabanı baştan sona elden geçirildi: yeniden tasarlanan arayüz, gözle görülür performans artışı, hayatı kolaylaştıran yeni özellikler ve oyun güncellemelerinde ayakta kalmanı sağlayan otomatik offset tarama sistemi artık hazır.
 
-## Showcase
+## Tanıtım
 
-> Click the picture below to go to the showcase video
+> Tanıtım videosunu izlemek için aşağıdaki görsele tıkla
 
 [![cs2esp](.github/showcase.png)](https://youtu.be/3WHHLUyHyzA)
 
-## 🌳 Simple Use
+## 🌳 Kolay Kullanım
 
-- You can download it from [**Releases**](https://github.com/IMXNOOBX/cs2-external-esp/releases) tab or **build it yourself** by following [developers instructions](#-developer-instructions).
-- Open the game & the `cs2-external-esp.exe`, and thats it!
-- **Star** the repository **if** you **like the project**! ⭐⭐⭐
+- [**Releases**](https://github.com/IMXNOOBX/cs2-external-esp/releases) sekmesinden indirebilir ya da [geliştirici talimatlarını](#-geliştirici-talimatları) izleyerek **kendin derleyebilirsin**.
+- Oyunu ve `cs2-external-esp.exe` dosyasını aç. Hepsi bu kadar!
+- Projeyi beğendiysen depoya **yıldız** bırakmayı unutma! ⭐⭐⭐
 
-> If the app crashes on startup, you may be missing the latest [Windows Visual C++ redistributables](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170#latest-supported-redistributable-version). Install the appropriate package for your system:
+> Uygulama açılışta çöküyorsa en güncel [Windows Visual C++ yeniden dağıtılabilir paketleri](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170#latest-supported-redistributable-version) eksik olabilir. Sistemine uygun olanı kur:
 >
-> - [64-bit Windows](https://aka.ms/vc14/vc_redist.x64.exe) *for most modern systems*
-> - [32-bit](https://aka.ms/vc14/vc_redist.x86.exe) *for older devices*
+> - [64-bit Windows](https://aka.ms/vc14/vc_redist.x64.exe) *çoğu modern sistem için*
+> - [32-bit](https://aka.ms/vc14/vc_redist.x86.exe) *eski cihazlar için*
 
 
 > [!IMPORTANT]
-> Make sure your game is in full screen windowed❗
+> Oyunun **tam ekran pencereli (borderless)** modda olduğundan emin ol❗
 
-## 💡 Important
+## 💡 Önemli Notlar
 
-> This project is provided *'as is'* for learning purposes with no warranties or responsibility from the developers/contributors. Use it at your own risk; you are the only one accountable for your actions
+> Bu proje öğrenme amacıyla *"olduğu gibi"* sunulur. Geliştiriciler ve katkıda bulunanlar hiçbir garanti vermez ve sorumluluk kabul etmez. Kullanım tamamen kendi riskindedir. Eylemlerinden yalnızca sen sorumlusun.
 
-* **Detection Status:** This project is intended solely for single-player use. That said, no ban reports have been raised for other modes.
-* **Anti-Virus Alerts:** This software may resemble malware in behavior because it accesses other processes memory, so it is commonly flagged by anti‑virus programs. I strongly encourage you to read the source code and build it yourself by following the [developers instructions](#-developer-instructions). All provided binaries are compiled via the [GitHub workflow](.github/workflows/auto_build.yml) from the repository source.
+* **Tespit Durumu:** Bu proje yalnızca tek oyunculu kullanım için tasarlanmıştır. Bununla birlikte diğer modlar için bugüne kadar ban bildirimi gelmedi.
+* **Antivirüs Uyarıları:** Başka süreçlerin belleğine eriştiği için bu yazılım davranış olarak zararlı yazılıma benzeyebilir ve antivirüs programlarınca sık sık işaretlenir. Kaynak kodu okuyup [geliştirici talimatlarını](#-geliştirici-talimatları) izleyerek kendin derlemeni şiddetle öneririm. Sunulan tüm binary dosyalar, depodaki kaynak koddan [GitHub workflow'u](.github/workflows/auto_build.yml) ile derlenir.
 
-## 🕹️ Previous Versions
+## 🕹️ Önceki Sürümler
 
-> This project has been reworked **3 times**, the current one been the third!
+> Proje şimdiye kadar **3 kez** baştan yazıldı ve şu anki sürüm üçüncüsü!
 
-* [Discord Overlay (2023)](https://github.com/IMXNOOBX/cs2-external-esp/tree/discord-overlay) is the first and the **simplest** version of all, great to start learning.
-* [Gdi Overlay (2023-2025)](https://github.com/IMXNOOBX/cs2-external-esp/tree/gdi-overlay) is an **improved version**, featuring automatic offset updating & configurations
-* [Modern Version (Today)](https://github.com/IMXNOOBX/cs2-external-esp/tree/main) is the current and the **latest version**, with a click ui, automatic offset scanning and more!
+* [Discord Overlay (2023)](https://github.com/IMXNOOBX/cs2-external-esp/tree/discord-overlay) hepsinin ilki ve en **sadesi**. Öğrenmeye başlamak için birebir.
+* [Gdi Overlay (2023-2025)](https://github.com/IMXNOOBX/cs2-external-esp/tree/gdi-overlay) otomatik offset güncelleme ve yapılandırma desteğiyle gelen **geliştirilmiş sürüm**.
+* [Modern Sürüm (Bugün)](https://github.com/IMXNOOBX/cs2-external-esp/tree/main) tıklanabilir arayüz, otomatik offset tarama ve daha fazlasıyla **en güncel sürüm**!
 
-## 📘 Developer Instructions
+## 📘 Geliştirici Talimatları
 
-> - This project is mirrored in the following locations.
->	 - **GitHub**: [*github.com/IMXNOOBX/cs2-external-esp*](https://github.com/IMXNOOBX/cs2-external-esp) (main)
-> 	 - **GitLab**: [*gitlab.com/IMXNOOBX/cs2-external-esp*](https://gitlab.com/IMXNOOBX/cs2-external-esp) (mirror)
->	 - **CodeBerg**: [*codeberg.org/IMXNOOBX/cs2-external-esp*](https://codeberg.org/IMXNOOBX/cs2-external-esp) (mirror)
+> - Proje şu konumlarda yansıtılıyor (mirror):
+>	 - **GitHub**: [*github.com/IMXNOOBX/cs2-external-esp*](https://github.com/IMXNOOBX/cs2-external-esp) (ana)
+> 	 - **GitLab**: [*gitlab.com/IMXNOOBX/cs2-external-esp*](https://gitlab.com/IMXNOOBX/cs2-external-esp) (yansı)
+>	 - **CodeBerg**: [*codeberg.org/IMXNOOBX/cs2-external-esp*](https://codeberg.org/IMXNOOBX/cs2-external-esp) (yansı)
 
-1. Clone repository. Make sure you copy the command below to clone dependencies too
+1. Depoyu klonla. Bağımlılıkların da inmesi için aşağıdaki komutu aynen kullan:
 
 ```sh
 git clone --recursive https://github.com/IMXNOOBX/cs2-external-esp
 ```
 
-* If you cloned the repository before submodules were added, run this command `git submodule update --init --recursive`
+* Depoyu alt modüller (submodule) eklenmeden önce klonladıysan şu komutu çalıştır: `git submodule update --init --recursive`
 
-2. Build the app using **Visual Studio 2026**
-	- Build: **`x64 - Release`**
+2. Uygulamayı **Visual Studio 2026** ile derle.
+	- Derleme: **`x64 - Release`**
 
-3. Locate your binary file in the folder `<arch>/<configuration>`, e.g., `x64/Release`.
+3. Binary dosyanı `<mimari>/<yapılandırma>` klasöründe bul, örn. `x64/Release`.
 
-## 💫 Credits
+## 💫 Teşekkürler
 
-* All [contributors](https://github.com/IMXNOOBX/cs2-external-esp/graphs/contributors) who have helped improve the project!
-* [**a2x**](https://github.com/a2x) for his [offset dumper](https://github.com/a2x/cs2-dumper) and constant updates to it!
+* Projeyi daha iyi hale getiren tüm [katkıda bulunanlara](https://github.com/IMXNOOBX/cs2-external-esp/graphs/contributors)!
+* [**a2x**](https://github.com/a2x), [offset dumper](https://github.com/a2x/cs2-dumper) aracı ve aralıksız güncellemeleri için!
 
-## 🔖 License & Copyright
+## 🔖 Lisans ve Telif Hakkı
 
-This project is licensed under [**CC BY-NC 4.0**](https://creativecommons.org/licenses/by-nc/4.0/).
+Bu proje [**CC BY-NC 4.0**](https://creativecommons.org/licenses/by-nc/4.0/) lisansı altındadır.
 
 ```diff
-+ You are free to:
-	• Share: Copy and redistribute the material in any medium or format.
-	• Adapt: Remix, transform, and build upon the material.
-+ Under the following terms:
-	• Attribution: You must give appropriate credit, provide a link to the original source repository, and indicate if changes were made.
-	• Non-Commercial: You may not use the material for commercial purposes.
-- You are not allowed to:
-	• Sell: This license forbids selling original or modified material for commercial purposes.
-	• Sublicense: This license forbids sublicensing original or modified material.
++ Şunları yapmakta özgürsün:
+	• Paylaşmak: Materyali her türlü ortamda ve biçimde kopyalayıp yeniden dağıtabilirsin.
+	• Uyarlamak: Materyali dönüştürebilir, geliştirebilir ve üzerine inşa edebilirsin.
++ Şu koşullarla:
+	• Atıf: Uygun şekilde kaynak göstermeli, orijinal depoya bağlantı vermeli ve değişiklik yaptıysan belirtmelisin.
+	• Ticari Olmayan: Materyali ticari amaçla kullanamazsın.
+- Şunları yapman yasak:
+	• Satmak: Bu lisans, orijinal veya değiştirilmiş materyalin ticari amaçla satılmasını yasaklar.
+	• Alt lisanslamak: Bu lisans, orijinal veya değiştirilmiş materyalin alt lisanslanmasını yasaklar.
 ```
 
-### ©️ Copyright
-The content of this project is ©️ by [IMXNOOBX](https://github.com/IMXNOOBX) and the respective contributors. See the [LICENSE.md](LICENSE) file for details.
+### ©️ Telif Hakkı
+Bu projenin içeriği ©️ [IMXNOOBX](https://github.com/IMXNOOBX) ve ilgili katkıda bulunanlara aittir. Ayrıntılar için [LICENSE.md](LICENSE) dosyasına bak.
+
+> Bu README, orijinal İngilizce metnin Türkçe çevirisi ve uyarlamasıdır. Orijinal depo: [IMXNOOBX/cs2-external-esp](https://github.com/IMXNOOBX/cs2-external-esp)
