@@ -444,6 +444,9 @@ void Menu::RenderImpl() {
 
 					ImGui::Checkbox("Free CPU", &cfg::settings::free_cpu);
 					ImGui::SetItemTooltip("Let the CPU sleep to Free Resources\nNOTE: might cause performance issues in lower end computers!");
+					
+					ImGui::SliderInt("FPS Limit", &cfg::settings::fps_limit, 0, 1000, cfg::settings::fps_limit == 0 ? "Unlimited" : "%d");
+					ImGui::SetItemTooltip("Limits how many frames per second the overlay renders (0 = unlimited)\nCtrl+Click the slider to type an exact value\nNOTE: has no effect while VSync is enabled");
 
 					ImGui::Text("Notes");
 					ImGui::Separator();
