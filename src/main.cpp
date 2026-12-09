@@ -16,6 +16,9 @@
 
     © Copyright by IMXNOOBX (https://github.com/IMXNOOBX) and contributors.
     See https://github.com/IMXNOOBX/cs2-external-esp/-/blob/main/LICENSE for full details.
+
+    Changes: added DisableThrottling() to stop Windows from throttling the
+    process while it is in the background (timer resolution + EcoQoS).
 */
 
 #include <iostream>
@@ -25,6 +28,30 @@
 #include "gui/renderer/Renderer.hpp"
 
 #include <external/exception.hpp>
+
+#include <windows.h>
+#include <timeapi.h>
+#pragma comment(lib, "winmm.lib")
+
+// Windows 10/11 throttles background processes (15.6 ms timer ticks, EcoQoS
+// efficiency mode). That limits the main loop to ~40-60 iterations per second
+// whenever the game is focused instead of this application.
+static void DisableThrottling()
+{
+    // 1) Request 1 ms timer resolution so Sleep()/waits are precise
+    if (timeBeginPeriod(1) != TIMERR_NOERROR)
+        LOGF(WARNING, "Could not set timer resolution to 1 ms");
+
+    // 2) Opt out of power throttling (EcoQoS) and keep the timer request honoured in background
+    PROCESS_POWER_THROTTLING_STATE state{};
+    state.Version     = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    state.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
+                        PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION;
+    state.StateMask   = 0; // 0 = throttling disabled
+
+    if (!SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state)))
+        LOGF(WARNING, "Could not disable process power throttling");
+}
 
 int main()
 {
@@ -37,6 +64,8 @@ int main()
     // Needs to be ran as ADMINISTRATOR
     if (!SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS))
         LOGF(WARNING, "Could not set application process priority to HIGH");
+
+    DisableThrottling();
 
     if (!Updater::Init() || !Updater::Process()) {
         LOGF(FATAL, "Updater failed to run, the application has not verified its status, execution its not recommended");
@@ -60,6 +89,7 @@ int main()
     Renderer::Thread();
 
 exit:
+    timeEndPeriod(1);
     LOGF(INFO, "Thats it, im done, hope you had a great time!");
     LogHelper::Destroy();
     std::cin.get();
