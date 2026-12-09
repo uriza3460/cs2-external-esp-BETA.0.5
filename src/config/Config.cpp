@@ -1,4 +1,5 @@
 #include "Config.hpp"
+#include <algorithm>
 
 bool Config::Read() {
 	return GetInstance().ReadImpl();
@@ -127,6 +128,7 @@ bool Config::ReadImpl() {
 		cfg::settings::streamproof = data["utils"].value("streamproof", false);
 		cfg::settings::vsync = data["utils"].value("vsync", true);
 		cfg::settings::free_cpu = data["utils"].value("free_cpu", true);
+		cfg::settings::fps_limit = std::clamp(data["utils"].value("fps_limit", 144), 0, 1000);
 		//cfg::settings::open_menu_key = data["utils"].value("open_menu_key", 0);
 	}
 	catch (const std::exception& e) {
@@ -239,6 +241,7 @@ bool Config::WriteImpl() {
 	data["utils"]["streamproof"] = cfg::settings::streamproof;
 	data["utils"]["vsync"] = cfg::settings::vsync;
 	data["utils"]["free_cpu"] = cfg::settings::free_cpu;
+	data["utils"]["fps_limit"] = cfg::settings::fps_limit;
 	//data["utils"]["open_menu_key"] = cfg::settings::open_menu_key;
 
 	f << std::setw(4) << data << std::endl;
