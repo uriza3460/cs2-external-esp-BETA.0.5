@@ -110,6 +110,7 @@ namespace cfg {
 		inline bool streamproof = false;
 		inline bool vsync = false;
 		inline bool free_cpu = true;
+		inline int fps_limit = 144; // 0 = unlimited
 	}
 
 	// Not stored, just for testing
