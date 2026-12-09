@@ -8,6 +8,41 @@
 #include "core\scripting\Scripting.hpp"
 #include "gui/frontend/theme/Theme.hpp"
 
+namespace {
+    // Hybrid frame limiter: sleeps for the bulk of the frame, spins for the last ~2 ms
+    void LimitFps(int fps) {
+        static const LONGLONG freq = [] {
+            LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f.QuadPart;
+        }();
+        static LONGLONG next = 0;
+
+        LARGE_INTEGER now;
+        QueryPerformanceCounter(&now);
+
+        if (fps <= 0) { // Unlimited
+            next = 0;
+            return;
+        }
+
+        const LONGLONG frame = freq / fps;
+        if (next == 0 || now.QuadPart > next + frame * 4) // First frame or fell far behind
+            next = now.QuadPart;
+
+        next += frame;
+
+        for (;;) {
+            QueryPerformanceCounter(&now);
+            const LONGLONG remaining = next - now.QuadPart;
+            if (remaining <= 0)
+                break;
+
+            if (remaining * 1000 / freq > 2)
+                Sleep(1);
+            else
+                YieldProcessor();
+        }
+    }
+}
 bool Renderer::Init() {
     return GetInstance().InitImpl();
 }
@@ -81,6 +116,8 @@ void Renderer::ThreadImpl() {
             continue; // It will cause flickering if we handle window order after window closes
 
         HandleWindowOrder();
+
+        LimitFps(cfg::settings::fps_limit);
     }
 
     // Once exited, destroy everything
