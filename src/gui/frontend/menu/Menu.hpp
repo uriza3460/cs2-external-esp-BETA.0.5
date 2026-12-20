@@ -6,7 +6,8 @@ enum Tab {
     PLAYER,
     WORLD,
     SETTINGS,
-    SCRIPTS
+    SCRIPTS,
+    BHOP
 };
 
 struct TabItem
