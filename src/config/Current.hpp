@@ -3,6 +3,12 @@
 namespace cfg {
 	inline bool enabled = true;
 
+	namespace bhop {
+    	inline bool menu_enabled = false;
+    	inline bool status_indicator = true;
+    	inline int mode = 0; // 0 = Hold, 1 = Toggle
+	}
+
 	namespace esp {
 		inline bool team = true;
 
