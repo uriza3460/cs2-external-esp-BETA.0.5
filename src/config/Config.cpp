@@ -129,6 +129,10 @@ bool Config::ReadImpl() {
 		cfg::settings::vsync = data["utils"].value("vsync", true);
 		cfg::settings::free_cpu = data["utils"].value("free_cpu", true);
 		cfg::settings::fps_limit = std::clamp(data["utils"].value("fps_limit", 144), 0, 1000);
+		// bhop menu settings
+		cfg::bhop::menu_enabled = data["bhop"].value("menu_enabled", false);
+		cfg::bhop::status_indicator = data["bhop"].value("status_indicator", true);
+		cfg::bhop::mode = std::clamp(data["bhop"].value("mode", 0), 0, 1);
 		//cfg::settings::open_menu_key = data["utils"].value("open_menu_key", 0);
 	}
 	catch (const std::exception& e) {
@@ -242,6 +246,10 @@ bool Config::WriteImpl() {
 	data["utils"]["vsync"] = cfg::settings::vsync;
 	data["utils"]["free_cpu"] = cfg::settings::free_cpu;
 	data["utils"]["fps_limit"] = cfg::settings::fps_limit;
+	// bhop menu settings
+	data["bhop"]["menu_enabled"] = cfg::bhop::menu_enabled;
+	data["bhop"]["status_indicator"] = cfg::bhop::status_indicator;
+	data["bhop"]["mode"] = cfg::bhop::mode;
 	//data["utils"]["open_menu_key"] = cfg::settings::open_menu_key;
 
 	f << std::setw(4) << data << std::endl;
