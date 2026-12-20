@@ -3,16 +3,16 @@
     https://creativecommons.org/licenses/by-nc/4.0*
 
     You are free to:
-    • Share: Copy and redistribute the material in any medium or format.
-    • Adapt: Remix, transform, and build upon the material*
+- Share: Copy and redistribute the material in any medium or format.
+- Adapt: Remix, transform, and build upon the material*
 
     Under the following terms:
-    • Attribution: You must give appropriate credit, provide a link to the original source repository, and indicate if changes were made.
-    • Non-Commercial: You may not use the material for commercial purposes*
+- Attribution: You must give appropriate credit, provide a link to the original source repository, and indicate if changes were made.
+- Non-Commercial: You may not use the material for commercial purposes*
 
     You are not allowed to:
-    • Sell: This license forbids selling original or modified material for commercial purposes.
-    • Sublicense: This license forbids sublicensing original or modified material.
+- Sell: This license forbids selling original or modified material for commercial purposes.
+- Sublicense: This license forbids sublicensing original or modified material.
 
     © Copyright by IMXNOOBX (https://github.com/IMXNOOBX) and contributors.
     See https://github.com/IMXNOOBX/cs2-external-esp/-/blob/main/LICENSE for full details.
@@ -57,13 +57,16 @@ namespace {
 
     void SendSpaceTap()
     {
+        const UINT scan_code = MapVirtualKeyW(static_cast<UINT>(cfg::bhop::key), MAPVK_VK_TO_VSC);
+
         INPUT inputs[2]{};
         inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wVk = static_cast<WORD>(cfg::bhop::key);
+        inputs[0].ki.wScan = static_cast<WORD>(scan_code);
+        inputs[0].ki.dwFlags = KEYEVENTF_SCANCODE;
 
         inputs[1].type = INPUT_KEYBOARD;
-        inputs[1].ki.wVk = static_cast<WORD>(cfg::bhop::key);
-        inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
+        inputs[1].ki.wScan = static_cast<WORD>(scan_code);
+        inputs[1].ki.dwFlags = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
 
         SendInput(2, inputs, sizeof(INPUT));
     }
@@ -71,6 +74,7 @@ namespace {
     void BhopWorker()
     {
         bool prev_toggle_down = false;
+        auto last_space_seen = std::chrono::steady_clock::now();
 
         while (g_bhop_running.load(std::memory_order_relaxed))
         {
@@ -89,6 +93,12 @@ namespace {
             }
 
             const bool key_down = (GetAsyncKeyState(cfg::bhop::key) & 0x8000) != 0;
+            if (key_down)
+                last_space_seen = std::chrono::steady_clock::now();
+
+            const auto elapsed_since_space =
+                std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now() - last_space_seen).count();
 
             if (cfg::bhop::mode == 1) // Toggle
             {
@@ -105,8 +115,9 @@ namespace {
             }
             else // Hold
             {
-                cfg::bhop::toggle_state = key_down;
-                if (key_down)
+                const bool hold_active = key_down || (elapsed_since_space <= 70);
+                cfg::bhop::toggle_state = hold_active;
+                if (hold_active)
                 {
                     SendSpaceTap();
                     std::this_thread::sleep_for(std::chrono::milliseconds(cfg::bhop::delay_ms));
