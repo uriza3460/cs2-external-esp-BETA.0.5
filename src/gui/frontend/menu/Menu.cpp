@@ -283,6 +283,29 @@ void Menu::RenderImpl() {
 					}
 				#endif
 					ImGui::Spacing();
+					ImGui::Text("Movement");
+					ImGui::Separator();
+
+					ImGui::Checkbox("Bhop Macro", &cfg::bhop::menu_enabled);
+					ImGui::BeginDisabled(!cfg::bhop::menu_enabled);
+					{
+						const char* modes[] = { "Hold", "Toggle" };
+						ImGui::Combo("Bhop Mode", &cfg::bhop::mode, modes, IM_ARRAYSIZE(modes));
+						ImGui::SliderInt("Jump Delay (ms)", &cfg::bhop::delay_ms, 5, 50);
+
+						if (cfg::bhop::status_indicator)
+						{
+							ImGui::SameLine();
+							if (cfg::bhop::mode == 0)
+								ImGui::TextDisabled("(Hold Space)");
+							else
+								ImGui::TextColored(
+									cfg::bhop::toggle_state ? ImVec4(0.2f, 0.9f, 0.3f, 1.f) : ImVec4(0.7f, 0.7f, 0.7f, 1.f),
+									cfg::bhop::toggle_state ? "[ON]" : "[OFF]"
+								);
+						}
+					}
+					ImGui::EndDisabled();
 
 					ImGui::Text("Radar");
 					ImGui::Separator();
