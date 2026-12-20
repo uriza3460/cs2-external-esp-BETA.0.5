@@ -23,6 +23,7 @@ static const TabItem tabs[] =
     { Tab::WORLD,       "World",    Icons::GLOBE },
     { Tab::SCRIPTS,     "Scripts",  Icons::RELOAD },
     { Tab::SETTINGS,    "Settings", Icons::SETTINGS },
+    { Tab::BHOP, "Bhop", Icons::RELOAD },
 };
 
 class Menu {
