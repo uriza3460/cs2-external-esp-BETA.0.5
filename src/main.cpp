@@ -21,6 +21,7 @@
     process while it is in the background (timer resolution + EcoQoS).
 */
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <iostream>
@@ -33,6 +34,9 @@
 
 #include <external/exception.hpp>
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <timeapi.h>
 #pragma comment(lib, "winmm.lib")
@@ -55,21 +59,30 @@ namespace {
         return sdl && fg == sdl;
     }
 
-    void SendSpaceTap()
+    void SendJumpTap(int vk_code)
     {
-        const WORD vk = static_cast<WORD>(cfg::bhop::key);
-        const WORD scan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+        const UINT vk = static_cast<UINT>(vk_code);
+        const UINT scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+
+        DWORD flags_down = KEYEVENTF_SCANCODE;
+        DWORD flags_up = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
+
+        if (vk == VK_INSERT || vk == VK_DELETE || vk == VK_HOME || vk == VK_END ||
+            vk == VK_PRIOR || vk == VK_NEXT || vk == VK_LEFT || vk == VK_RIGHT ||
+            vk == VK_UP || vk == VK_DOWN || vk == VK_RCONTROL || vk == VK_RMENU)
+        {
+            flags_down |= KEYEVENTF_EXTENDEDKEY;
+            flags_up |= KEYEVENTF_EXTENDEDKEY;
+        }
 
         INPUT inputs[2]{};
         inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wVk = vk;
-        inputs[0].ki.wScan = scan;
-        inputs[0].ki.dwFlags = 0;
+        inputs[0].ki.wScan = static_cast<WORD>(scan);
+        inputs[0].ki.dwFlags = flags_down;
 
         inputs[1].type = INPUT_KEYBOARD;
-        inputs[1].ki.wVk = vk;
-        inputs[1].ki.wScan = scan;
-        inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
+        inputs[1].ki.wScan = static_cast<WORD>(scan);
+        inputs[1].ki.dwFlags = flags_up;
 
         SendInput(2, inputs, sizeof(INPUT));
     }
@@ -77,7 +90,7 @@ namespace {
     void BhopWorker()
     {
         bool prev_toggle_down = false;
-        auto last_space_seen = std::chrono::steady_clock::now();
+        auto last_key_seen = std::chrono::steady_clock::now();
 
         while (g_bhop_running.load(std::memory_order_relaxed))
         {
@@ -91,18 +104,23 @@ namespace {
 
             if (!IsTargetGameFocused())
             {
+                if (cfg::bhop::mode == 0)
+                    cfg::bhop::toggle_state = false;
                 std::this_thread::sleep_for(std::chrono::milliseconds(15));
                 continue;
             }
 
-            const bool key_down = (GetAsyncKeyState(cfg::bhop::key) & 0x8000) != 0;
+            const int key = cfg::bhop::key;
+            const bool key_down = (GetAsyncKeyState(key) & 0x8000) != 0;
             const auto now = std::chrono::steady_clock::now();
 
             if (key_down)
-                last_space_seen = now;
+                last_key_seen = now;
 
             const auto elapsed_ms =
-                std::chrono::duration_cast<std::chrono::milliseconds>(now - last_space_seen).count();
+                std::chrono::duration_cast<std::chrono::milliseconds>(now - last_key_seen).count();
+
+            const int delay_ms = std::clamp(cfg::bhop::delay_ms, 12, 100);
 
             if (cfg::bhop::mode == 1) // Toggle
             {
@@ -112,18 +130,21 @@ namespace {
 
                 if (cfg::bhop::toggle_state)
                 {
-                    SendSpaceTap();
-                    std::this_thread::sleep_for(std::chrono::milliseconds(cfg::bhop::delay_ms));
+                    SendJumpTap(key);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
                     continue;
                 }
             }
             else // Hold
             {
-                const bool hold_active = key_down || (elapsed_ms <= 120);
+                // Başka tuşlara (W/A/S/D) basıldığında anlık düşmeleri tolere et
+                const bool hold_active = key_down || (elapsed_ms <= 140);
+                cfg::bhop::toggle_state = hold_active;
+
                 if (hold_active)
                 {
-                    SendSpaceTap();
-                    std::this_thread::sleep_for(std::chrono::milliseconds(cfg::bhop::delay_ms));
+                    SendJumpTap(key);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
                     continue;
                 }
             }
