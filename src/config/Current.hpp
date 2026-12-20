@@ -4,9 +4,12 @@ namespace cfg {
 	inline bool enabled = true;
 
 	namespace bhop {
-    	inline bool menu_enabled = false;
-    	inline bool status_indicator = true;
-    	inline int mode = 0; // 0 = Hold, 1 = Toggle
+		inline bool menu_enabled = false;
+		inline bool status_indicator = true;
+		inline int mode = 0;          // 0 = Hold, 1 = Toggle
+		inline int key = 0x20;        // VK_SPACE
+		inline bool toggle_state = false;
+		inline int delay_ms = 15;     // 5 - 50 ms
 	}
 
 	namespace esp {
