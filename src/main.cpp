@@ -57,16 +57,19 @@ namespace {
 
     void SendSpaceTap()
     {
-        const UINT scan_code = MapVirtualKeyW(static_cast<UINT>(cfg::bhop::key), MAPVK_VK_TO_VSC);
+        const WORD vk = static_cast<WORD>(cfg::bhop::key);
+        const WORD scan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
 
         INPUT inputs[2]{};
         inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wScan = static_cast<WORD>(scan_code);
-        inputs[0].ki.dwFlags = KEYEVENTF_SCANCODE;
+        inputs[0].ki.wVk = vk;
+        inputs[0].ki.wScan = scan;
+        inputs[0].ki.dwFlags = 0;
 
         inputs[1].type = INPUT_KEYBOARD;
-        inputs[1].ki.wScan = static_cast<WORD>(scan_code);
-        inputs[1].ki.dwFlags = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
+        inputs[1].ki.wVk = vk;
+        inputs[1].ki.wScan = scan;
+        inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
 
         SendInput(2, inputs, sizeof(INPUT));
     }
@@ -93,12 +96,13 @@ namespace {
             }
 
             const bool key_down = (GetAsyncKeyState(cfg::bhop::key) & 0x8000) != 0;
-            if (key_down)
-                last_space_seen = std::chrono::steady_clock::now();
+            const auto now = std::chrono::steady_clock::now();
 
-            const auto elapsed_since_space =
-                std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::steady_clock::now() - last_space_seen).count();
+            if (key_down)
+                last_space_seen = now;
+
+            const auto elapsed_ms =
+                std::chrono::duration_cast<std::chrono::milliseconds>(now - last_space_seen).count();
 
             if (cfg::bhop::mode == 1) // Toggle
             {
@@ -115,8 +119,7 @@ namespace {
             }
             else // Hold
             {
-                const bool hold_active = key_down || (elapsed_since_space <= 70);
-                cfg::bhop::toggle_state = hold_active;
+                const bool hold_active = key_down || (elapsed_ms <= 120);
                 if (hold_active)
                 {
                     SendSpaceTap();
