@@ -85,7 +85,7 @@ void Menu::RenderImpl() {
 					if (ImGui::Button((tab.icon + " " + tab.label).c_str(), ImVec2(-1, 28)))
 						active_tab = tab.id;
 
-					if (is_active) 
+					if (is_active)
 						ImGui::PopStyleColor(3);
 				}
 				ImGui::PopStyleVar(1);
@@ -173,7 +173,6 @@ void Menu::RenderImpl() {
 					}
 					ImGui::EndGroup();
 
-					//ImGui::SameLine();
 					ImGui::Spacing();
 
 					ImGui::Text("Flags");
@@ -276,12 +275,13 @@ void Menu::RenderImpl() {
 
 					ImGui::Checkbox("Crosshair", &cfg::world::crosshair::enabled);
 					ImGui::Checkbox("Velocity Graph", &cfg::world::velocity::enabled);
-				#ifdef _DEBUG // Part of the velocity graph for developers
+#ifdef _DEBUG
 					if (cfg::world::velocity::enabled) {
 						ImGui::SliderInt("Sample rate", &cfg::world::velocity::sample_rate, 1, 100);
 						ImGui::SliderFloat("Sample length", &cfg::world::velocity::sample_length, 1, 20, "%.1f");
 					}
-				#endif
+#endif
+
 					ImGui::Spacing();
 					ImGui::Text("Movement");
 					ImGui::Separator();
@@ -291,21 +291,31 @@ void Menu::RenderImpl() {
 					{
 						const char* modes[] = { "Hold", "Toggle" };
 						ImGui::Combo("Bhop Mode", &cfg::bhop::mode, modes, IM_ARRAYSIZE(modes));
-						ImGui::SliderInt("Jump Delay (ms)", &cfg::bhop::delay_ms, 5, 50);
+
+						const char* keys[] = { "Mouse 4 (Side 1)", "Mouse 5 (Side 2)", "Space" };
+						const int key_codes[] = { 0x05, 0x06, 0x20 }; // VK_XBUTTON1, VK_XBUTTON2, VK_SPACE
+						if (cfg::bhop::key_index < 0 || cfg::bhop::key_index >= IM_ARRAYSIZE(keys))
+							cfg::bhop::key_index = 0;
+
+						if (ImGui::Combo("Bhop Key", &cfg::bhop::key_index, keys, IM_ARRAYSIZE(keys)))
+							cfg::bhop::key = key_codes[cfg::bhop::key_index];
+
+						ImGui::SliderInt("Jump Delay (ms)", &cfg::bhop::delay_ms, 12, 80);
 
 						if (cfg::bhop::status_indicator)
 						{
-							ImGui::SameLine();
 							if (cfg::bhop::mode == 0)
-								ImGui::TextDisabled("(Hold Space)");
+								ImGui::TextDisabled("Trigger: %s -> Jump: Space", keys[cfg::bhop::key_index]);
 							else
 								ImGui::TextColored(
 									cfg::bhop::toggle_state ? ImVec4(0.2f, 0.9f, 0.3f, 1.f) : ImVec4(0.7f, 0.7f, 0.7f, 1.f),
-									cfg::bhop::toggle_state ? "[ON]" : "[OFF]"
+									cfg::bhop::toggle_state ? "Status: [ON]" : "Status: [OFF]"
 								);
 						}
 					}
 					ImGui::EndDisabled();
+
+					ImGui::Spacing();
 
 					ImGui::Text("Radar");
 					ImGui::Separator();
@@ -447,7 +457,6 @@ void Menu::RenderImpl() {
 				}
 				else if (active_tab == Tab::SETTINGS)
 				{
-
 					ImGui::Spacing();
 					ImGui::Text("Misc");
 					ImGui::Separator();
@@ -467,7 +476,7 @@ void Menu::RenderImpl() {
 
 					ImGui::Checkbox("Free CPU", &cfg::settings::free_cpu);
 					ImGui::SetItemTooltip("Let the CPU sleep to Free Resources\nNOTE: might cause performance issues in lower end computers!");
-					
+
 					ImGui::SliderInt("FPS Limit", &cfg::settings::fps_limit, 0, 1000, cfg::settings::fps_limit == 0 ? "Unlimited" : "%d");
 					ImGui::SetItemTooltip("Limits how many frames per second the overlay renders (0 = unlimited)\nCtrl+Click the slider to type an exact value\nNOTE: has no effect while VSync is enabled");
 
@@ -509,7 +518,6 @@ void Menu::RenderImpl() {
 			ImGui::EndChild(); // ##tab_content
 		}
 		ImGui::EndChild(); // ##main_split
-
 	}
 
 	ImGui::End();
