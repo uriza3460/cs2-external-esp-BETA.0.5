@@ -182,6 +182,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="config\Config.cpp" />
+    <ClCompile Include="core\bhop\Bhop.cpp" />
     <ClCompile Include="core\engine\cache\Cache.cpp" />
     <ClCompile Include="core\engine\classes\Bomb.cpp" />
     <ClCompile Include="core\engine\classes\ObserverServices.cpp" />
@@ -302,6 +303,7 @@
     <ClInclude Include="common.hpp" />
     <ClInclude Include="config\Config.hpp" />
     <ClInclude Include="config\Current.hpp" />
+    <ClInclude Include="core\bhop\Bhop.hpp" />
     <ClInclude Include="core\engine\cache\Cache.hpp" />
     <ClInclude Include="core\engine\classes\Bomb.hpp" />
     <ClInclude Include="core\engine\types\Weapons.hpp" />
