@@ -45,7 +45,7 @@ namespace {
     std::atomic<bool> g_bhop_running{ false };
     std::thread g_bhop_thread;
 
-    bool IsTargetGameFocused()
+    bool IsGameFocused()
     {
         HWND fg = GetForegroundWindow();
         if (!fg)
@@ -59,30 +59,18 @@ namespace {
         return sdl && fg == sdl;
     }
 
-    void SendJumpTap(int vk_code)
+    void SendSpaceJump()
     {
-        const UINT vk = static_cast<UINT>(vk_code);
-        const UINT scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
-
-        DWORD flags_down = KEYEVENTF_SCANCODE;
-        DWORD flags_up = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
-
-        if (vk == VK_INSERT || vk == VK_DELETE || vk == VK_HOME || vk == VK_END ||
-            vk == VK_PRIOR || vk == VK_NEXT || vk == VK_LEFT || vk == VK_RIGHT ||
-            vk == VK_UP || vk == VK_DOWN || vk == VK_RCONTROL || vk == VK_RMENU)
-        {
-            flags_down |= KEYEVENTF_EXTENDEDKEY;
-            flags_up |= KEYEVENTF_EXTENDEDKEY;
-        }
+        const UINT scan = MapVirtualKeyW(VK_SPACE, MAPVK_VK_TO_VSC);
 
         INPUT inputs[2]{};
         inputs[0].type = INPUT_KEYBOARD;
         inputs[0].ki.wScan = static_cast<WORD>(scan);
-        inputs[0].ki.dwFlags = flags_down;
+        inputs[0].ki.dwFlags = KEYEVENTF_SCANCODE;
 
         inputs[1].type = INPUT_KEYBOARD;
         inputs[1].ki.wScan = static_cast<WORD>(scan);
-        inputs[1].ki.dwFlags = flags_up;
+        inputs[1].ki.dwFlags = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
 
         SendInput(2, inputs, sizeof(INPUT));
     }
@@ -90,20 +78,24 @@ namespace {
     void BhopWorker()
     {
         bool prev_toggle_down = false;
-        auto last_key_seen = std::chrono::steady_clock::now();
+        auto last_pressed = std::chrono::steady_clock::now();
+        bool armed = false;
 
         while (g_bhop_running.load(std::memory_order_relaxed))
         {
             if (!cfg::enabled || !cfg::bhop::menu_enabled)
             {
-                cfg::bhop::toggle_state = false;
+                armed = false;
                 prev_toggle_down = false;
+                cfg::bhop::toggle_state = false;
                 std::this_thread::sleep_for(std::chrono::milliseconds(15));
                 continue;
             }
 
-            if (!IsTargetGameFocused())
+            if (!IsGameFocused())
             {
+                armed = false;
+                prev_toggle_down = false;
                 if (cfg::bhop::mode == 0)
                     cfg::bhop::toggle_state = false;
                 std::this_thread::sleep_for(std::chrono::milliseconds(15));
@@ -111,45 +103,53 @@ namespace {
             }
 
             const int key = cfg::bhop::key;
-            const bool key_down = (GetAsyncKeyState(key) & 0x8000) != 0;
+            const SHORT state = GetAsyncKeyState(key);
+            const bool is_down = (state & 0x8000) != 0;
+            const bool was_pressed = (state & 0x0001) != 0;
             const auto now = std::chrono::steady_clock::now();
-
-            if (key_down)
-                last_key_seen = now;
-
-            const auto elapsed_ms =
-                std::chrono::duration_cast<std::chrono::milliseconds>(now - last_key_seen).count();
-
-            const int delay_ms = std::clamp(cfg::bhop::delay_ms, 12, 100);
+            const int delay_ms = std::clamp(cfg::bhop::delay_ms, 12, 80);
 
             if (cfg::bhop::mode == 1) // Toggle
             {
-                if (key_down && !prev_toggle_down)
+                if (is_down && !prev_toggle_down)
                     cfg::bhop::toggle_state = !cfg::bhop::toggle_state;
-                prev_toggle_down = key_down;
+                prev_toggle_down = is_down;
 
                 if (cfg::bhop::toggle_state)
                 {
-                    SendJumpTap(key);
+                    SendSpaceJump();
                     std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
                     continue;
                 }
             }
             else // Hold
             {
-                // Başka tuşlara (W/A/S/D) basıldığında anlık düşmeleri tolere et
-                const bool hold_active = key_down || (elapsed_ms <= 140);
-                cfg::bhop::toggle_state = hold_active;
+                prev_toggle_down = false;
 
-                if (hold_active)
+                if (is_down || was_pressed)
                 {
-                    SendJumpTap(key);
+                    armed = true;
+                    last_pressed = now;
+                }
+                else if (armed)
+                {
+                    const auto elapsed_ms =
+                        std::chrono::duration_cast<std::chrono::milliseconds>(now - last_pressed).count();
+                    if (elapsed_ms > 250)
+                        armed = false;
+                }
+
+                cfg::bhop::toggle_state = armed;
+
+                if (armed)
+                {
+                    SendSpaceJump();
                     std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
                     continue;
                 }
             }
 
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            std::this_thread::sleep_for(std::chrono::milliseconds(4));
         }
     }
 }
