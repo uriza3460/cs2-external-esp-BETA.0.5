@@ -7,9 +7,10 @@ namespace cfg {
 		inline bool menu_enabled = false;
 		inline bool status_indicator = true;
 		inline int mode = 0;          // 0 = Hold, 1 = Toggle
-		inline int key = 0x20;        // VK_SPACE
+		inline int key = 0x05;        // VK_XBUTTON1 (Mouse 4)
+		inline int key_index = 0;     // 0 = Mouse 4, 1 = Mouse 5, 2 = Space
 		inline bool toggle_state = false;
-		inline int delay_ms = 15;     // 5 - 50 ms
+		inline int delay_ms = 15;     // 12 - 80 ms
 	}
 
 	namespace esp {
@@ -70,9 +71,7 @@ namespace cfg {
 				inline color_t c4_team{ 1.f, 0.84f, 0.f, 1.f };
 				inline color_t c4_enemy{ 1.f, 0.84f, 0.f, 1.f };
 			}
-			
 		}
-
 	}
 
 	namespace world {
