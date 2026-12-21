@@ -21,13 +21,10 @@
     process while it is in the background (timer resolution + EcoQoS).
 */
 
-#include <algorithm>
-#include <atomic>
-#include <chrono>
 #include <iostream>
-#include <thread>
 
 #include "config/Current.hpp"
+#include "core/bhop/Bhop.hpp"
 #include "updater/Updater.hpp"
 #include "core/engine/Engine.hpp"
 #include "gui/renderer/Renderer.hpp"
@@ -42,117 +39,12 @@
 #pragma comment(lib, "winmm.lib")
 
 namespace {
-    std::atomic<bool> g_bhop_running{ false };
-    std::thread g_bhop_thread;
-
-    bool IsGameFocused()
-    {
-        HWND fg = GetForegroundWindow();
-        if (!fg)
-            return false;
-
-        HWND cs2 = FindWindowW(nullptr, L"Counter-Strike 2");
-        if (cs2 && fg == cs2)
-            return true;
-
-        HWND sdl = FindWindowW(L"SDL_app", nullptr);
-        return sdl && fg == sdl;
-    }
-
-    void SendSpaceJump()
-    {
-        const UINT scan = MapVirtualKeyW(VK_SPACE, MAPVK_VK_TO_VSC);
-
-        INPUT inputs[2]{};
-        inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].ki.wScan = static_cast<WORD>(scan);
-        inputs[0].ki.dwFlags = KEYEVENTF_SCANCODE;
-
-        inputs[1].type = INPUT_KEYBOARD;
-        inputs[1].ki.wScan = static_cast<WORD>(scan);
-        inputs[1].ki.dwFlags = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
-
-        SendInput(2, inputs, sizeof(INPUT));
-    }
-
-    void BhopWorker()
-    {
-        bool prev_toggle_down = false;
-        auto last_pressed = std::chrono::steady_clock::now();
-        bool armed = false;
-
-        while (g_bhop_running.load(std::memory_order_relaxed))
-        {
-            if (!cfg::enabled || !cfg::bhop::menu_enabled)
-            {
-                armed = false;
-                prev_toggle_down = false;
-                cfg::bhop::toggle_state = false;
-                std::this_thread::sleep_for(std::chrono::milliseconds(15));
-                continue;
-            }
-
-            if (!IsGameFocused())
-            {
-                armed = false;
-                prev_toggle_down = false;
-                if (cfg::bhop::mode == 0)
-                    cfg::bhop::toggle_state = false;
-                std::this_thread::sleep_for(std::chrono::milliseconds(15));
-                continue;
-            }
-
-            const int key = cfg::bhop::key;
-            const SHORT state = GetAsyncKeyState(key);
-            const bool is_down = (state & 0x8000) != 0;
-            const bool was_pressed = (state & 0x0001) != 0;
-            const auto now = std::chrono::steady_clock::now();
-            const int delay_ms = std::clamp(cfg::bhop::delay_ms, 12, 80);
-
-            if (cfg::bhop::mode == 1) // Toggle
-            {
-                if (is_down && !prev_toggle_down)
-                    cfg::bhop::toggle_state = !cfg::bhop::toggle_state;
-                prev_toggle_down = is_down;
-
-                if (cfg::bhop::toggle_state)
-                {
-                    SendSpaceJump();
-                    std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
-                    continue;
-                }
-            }
-            else // Hold
-            {
-                prev_toggle_down = false;
-
-                if (is_down || was_pressed)
-                {
-                    armed = true;
-                    last_pressed = now;
-                }
-                else if (armed)
-                {
-                    const auto elapsed_ms =
-                        std::chrono::duration_cast<std::chrono::milliseconds>(now - last_pressed).count();
-                    if (elapsed_ms > 250)
-                        armed = false;
-                }
-
-                cfg::bhop::toggle_state = armed;
-
-                if (armed)
-                {
-                    SendSpaceJump();
-                    std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
-                    continue;
-                }
-            }
-
-            std::this_thread::sleep_for(std::chrono::milliseconds(4));
+    struct BhopThreadGuard {
+        ~BhopThreadGuard() {
+            bhop::Controller::Get().Stop();
         }
-    }
-}
+    };
+} // namespace
 
 // Windows 10/11 throttles background processes (15.6 ms timer ticks, EcoQoS
 // efficiency mode). That limits the main loop to ~40-60 iterations per second
@@ -206,17 +98,16 @@ int main()
 
     LOGF(INFO, "Everything setup and ready, just... make sure you are not in \"Full Screen\"!");
 
-    g_bhop_running.store(true, std::memory_order_relaxed);
-    g_bhop_thread = std::thread(BhopWorker);
+    {
+        BhopThreadGuard bhop_guard;
+        bhop::Controller::Get().Start();
 
-    // Locking
-    Renderer::Thread();
+        // Locking
+        Renderer::Thread();
+    }
 
 exit:
-    g_bhop_running.store(false, std::memory_order_relaxed);
-    if (g_bhop_thread.joinable())
-        g_bhop_thread.join();
-
+    bhop::Controller::Get().Stop();
     timeEndPeriod(1);
     LOGF(INFO, "Thats it, im done, hope you had a great time!");
     LogHelper::Destroy();
