@@ -1,14 +1,55 @@
 #include "Menu.hpp"
+
 #include <cstring>
-#include "core/scripting/Scripting.hpp"
-#include "core/engine/cache/Cache.hpp"
-#include "gui/renderer/Renderer.hpp" // Circular dependency
-#include "gui/renderer/window/Window.hpp" // Circular dependency
-#include "assets/fonts/Icons.h"
 #include <shellapi.h>
+
+#include "assets/fonts/Icons.h"
+#include "config/Current.hpp"
+#include "core/engine/cache/Cache.hpp"
+#include "core/scripting/Scripting.hpp"
+#include "gui/renderer/Renderer.hpp"
+#include "gui/renderer/window/Window.hpp"
 
 #pragma comment(lib, "Shell32.lib")
 
+namespace {
+	void RenderBhopControls() {
+		ImGui::Spacing();
+		ImGui::Text("Movement");
+		ImGui::Separator();
+
+		if (ImGui::Checkbox("Bhop Macro", &cfg::bhop::menu_enabled) && !cfg::bhop::menu_enabled)
+			cfg::bhop::toggle_state = false;
+
+		ImGui::BeginDisabled(!cfg::bhop::menu_enabled);
+		{
+			const char* modes[] = { "Hold", "Toggle" };
+			ImGui::Combo("Bhop Mode", &cfg::bhop::mode, modes, IM_ARRAYSIZE(modes));
+
+			const char* keys[] = { "Mouse 4 (Side 1)", "Mouse 5 (Side 2)", "Space" };
+			const int key_codes[] = { 0x05, 0x06, 0x20 }; // VK_XBUTTON1, VK_XBUTTON2, VK_SPACE
+			if (cfg::bhop::key_index < 0 || cfg::bhop::key_index >= IM_ARRAYSIZE(keys))
+				cfg::bhop::key_index = 0;
+
+			if (ImGui::Combo("Bhop Key", &cfg::bhop::key_index, keys, IM_ARRAYSIZE(keys)))
+				cfg::bhop::key = key_codes[cfg::bhop::key_index];
+
+			ImGui::SliderInt("Jump Delay (ms)", &cfg::bhop::delay_ms, 12, 80);
+
+			if (cfg::bhop::status_indicator) {
+				if (cfg::bhop::mode == 0) {
+					ImGui::TextDisabled("Trigger: %s -> Jump: Space", keys[cfg::bhop::key_index]);
+				} else {
+					ImGui::TextColored(
+						cfg::bhop::toggle_state ? ImVec4(0.2f, 0.9f, 0.3f, 1.f) : ImVec4(0.7f, 0.7f, 0.7f, 1.f),
+						cfg::bhop::toggle_state ? "Status: [ON]" : "Status: [OFF]"
+					);
+				}
+			}
+		}
+		ImGui::EndDisabled();
+	}
+} // namespace
 
 bool Menu::Init() {
 	return GetInstance().InitImpl();
@@ -42,41 +83,38 @@ void Menu::RenderImpl() {
 	if (!isSetup)
 		return;
 
-	static auto io = ImGui::GetIO();
-	static auto screen = io.DisplaySize;
-	static auto color_flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_None;
+	const ImGuiIO& io = ImGui::GetIO();
+	const ImVec2 screen = io.DisplaySize;
+	constexpr ImGuiColorEditFlags color_flags =
+		ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_None;
 
 #ifdef _DEBUG
-	static auto title = "github.com/IMXNOOBX/cs2-external-esp (recode) [DEV]";
+	constexpr const char* title = "cs2-external-esp | recode [DEV]";
 #else
-	static auto title = "cs2-external-esp | recode";
+	constexpr const char* title = "cs2-external-esp | recode";
 #endif
 
 	ImGui::SetNextWindowSize(ImVec2(600, 370), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowPos(ImVec2(screen.x / 2 - 300, screen.y / 2 - 150), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowPos(ImVec2(screen.x * 0.5f - 300.f, screen.y * 0.5f - 150.f), ImGuiCond_FirstUseEver);
 
-	ImGui::GetWindowPos();
 	if (ImGui::Begin(title, nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize)) {
 		this->pos = ImGui::GetWindowPos();
 		this->size = ImGui::GetWindowSize();
 
 		static int active_tab = 0;
 
-		if (ImGui::BeginChild("##main_split"))
-		{
-			auto size = ImGui::GetContentRegionAvail();
+		if (ImGui::BeginChild("##main_split")) {
+			const ImVec2 avail = ImGui::GetContentRegionAvail();
 
-			ImGui::BeginChild("##tab_buttons", ImVec2(120, size.y), true);
+			ImGui::BeginChild("##tab_buttons", ImVec2(120, avail.y), true);
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.1f, 0.5f));
-				for (const auto& tab : tabs)
-				{
-					bool is_active = (active_tab == tab.id);
+				for (const auto& tab : tabs) {
+					const bool is_active = (active_tab == tab.id);
 
-					if (is_active)
-					{
+					if (is_active) {
 						const ImGuiStyle& style = ImGui::GetStyle();
-						const ImVec4& active_tab_color = style.Colors[ImGuiCol_TabActive];
+						const ImVec4 active_tab_color = style.Colors[ImGuiCol_TabActive];
 						ImGui::PushStyleColor(ImGuiCol_Button, active_tab_color);
 						ImGui::PushStyleColor(ImGuiCol_ButtonHovered, active_tab_color);
 						ImGui::PushStyleColor(ImGuiCol_ButtonActive, active_tab_color);
@@ -90,8 +128,8 @@ void Menu::RenderImpl() {
 				}
 				ImGui::PopStyleVar(1);
 
-				auto space = ImGui::GetContentRegionAvail().y;
-				ImGui::SetCursorPosY(ImGui::GetCursorPos().y + space - 16.f * 3);
+				const float space = ImGui::GetContentRegionAvail().y;
+				ImGui::SetCursorPosY(ImGui::GetCursorPos().y + space - 16.f * 3.f);
 
 				ImGui::Dummy(ImVec2(11, 0)); ImGui::SameLine();
 				ImGui::TextLinkOpenURL(Icons::DISCORD, "https://discord.gg/pRew8ZDkyp");
@@ -106,10 +144,9 @@ void Menu::RenderImpl() {
 
 			ImGui::SameLine();
 
-			ImGui::BeginChild("##tab_content", ImVec2(0, size.y), true);
+			ImGui::BeginChild("##tab_content", ImVec2(0, avail.y), true);
 			{
-				if (active_tab == Tab::PLAYER)
-				{
+				if (active_tab == Tab::PLAYER) {
 					ImGui::Text("Visuals");
 					ImGui::Separator();
 
@@ -167,14 +204,13 @@ void Menu::RenderImpl() {
 						ImGui::Checkbox("Armor", &cfg::esp::armor);
 
 						ImGui::Checkbox("Spotted", &cfg::esp::spotted);
-						ImGui::SetItemTooltip("Esp will only be visible if the player has been spotted by you");
+						ImGui::SetItemTooltip("ESP will only be visible if the player has been spotted by you");
 
 						ImGui::Checkbox("Show Team", &cfg::esp::team);
 					}
 					ImGui::EndGroup();
 
 					ImGui::Spacing();
-
 					ImGui::Text("Flags");
 					ImGui::Separator();
 
@@ -244,23 +280,18 @@ void Menu::RenderImpl() {
 					}
 					ImGui::EndGroup();
 				}
-				else if (active_tab == Tab::WORLD)
-				{
+				else if (active_tab == Tab::WORLD) {
 					ImGui::Text("Bomb");
 					ImGui::Separator();
-					{
-						ImGui::Checkbox("Bomb ESP", &cfg::esp::bomb);
-						ImGui::SameLine();
-						ImGui::ColorEdit4("Bomb color", cfg::esp::bomb_color.data(), color_flags);
-					}
+					ImGui::Checkbox("Bomb ESP", &cfg::esp::bomb);
+					ImGui::SameLine();
+					ImGui::ColorEdit4("Bomb color", cfg::esp::bomb_color.data(), color_flags);
 					ImGui::Checkbox("Bomb Location", &cfg::world::bomb::location);
 					ImGui::Checkbox("Bomb Timer", &cfg::world::bomb::timer);
 
 					ImGui::Spacing();
-
 					ImGui::Text("Spectator list");
 					ImGui::Separator();
-
 					ImGui::Checkbox("Enable", &cfg::world::spectators::enabled);
 					if (cfg::world::spectators::enabled) {
 						ImGui::Checkbox("Detailed", &cfg::world::spectators::detailed);
@@ -269,10 +300,8 @@ void Menu::RenderImpl() {
 					}
 
 					ImGui::Spacing();
-
 					ImGui::Text("Misc");
 					ImGui::Separator();
-
 					ImGui::Checkbox("Crosshair", &cfg::world::crosshair::enabled);
 					ImGui::Checkbox("Velocity Graph", &cfg::world::velocity::enabled);
 #ifdef _DEBUG
@@ -282,44 +311,11 @@ void Menu::RenderImpl() {
 					}
 #endif
 
-					ImGui::Spacing();
-					ImGui::Text("Movement");
-					ImGui::Separator();
-
-					ImGui::Checkbox("Bhop Macro", &cfg::bhop::menu_enabled);
-					ImGui::BeginDisabled(!cfg::bhop::menu_enabled);
-					{
-						const char* modes[] = { "Hold", "Toggle" };
-						ImGui::Combo("Bhop Mode", &cfg::bhop::mode, modes, IM_ARRAYSIZE(modes));
-
-						const char* keys[] = { "Mouse 4 (Side 1)", "Mouse 5 (Side 2)", "Space" };
-						const int key_codes[] = { 0x05, 0x06, 0x20 }; // VK_XBUTTON1, VK_XBUTTON2, VK_SPACE
-						if (cfg::bhop::key_index < 0 || cfg::bhop::key_index >= IM_ARRAYSIZE(keys))
-							cfg::bhop::key_index = 0;
-
-						if (ImGui::Combo("Bhop Key", &cfg::bhop::key_index, keys, IM_ARRAYSIZE(keys)))
-							cfg::bhop::key = key_codes[cfg::bhop::key_index];
-
-						ImGui::SliderInt("Jump Delay (ms)", &cfg::bhop::delay_ms, 12, 80);
-
-						if (cfg::bhop::status_indicator)
-						{
-							if (cfg::bhop::mode == 0)
-								ImGui::TextDisabled("Trigger: %s -> Jump: Space", keys[cfg::bhop::key_index]);
-							else
-								ImGui::TextColored(
-									cfg::bhop::toggle_state ? ImVec4(0.2f, 0.9f, 0.3f, 1.f) : ImVec4(0.7f, 0.7f, 0.7f, 1.f),
-									cfg::bhop::toggle_state ? "Status: [ON]" : "Status: [OFF]"
-								);
-						}
-					}
-					ImGui::EndDisabled();
+					RenderBhopControls();
 
 					ImGui::Spacing();
-
 					ImGui::Text("Radar");
 					ImGui::Separator();
-
 					ImGui::Checkbox("Radar", &cfg::world::radar::enabled);
 					ImGui::BeginDisabled(!cfg::world::radar::enabled);
 					{
@@ -329,140 +325,61 @@ void Menu::RenderImpl() {
 					}
 					ImGui::EndDisabled();
 				}
-				else if (active_tab == Tab::SCRIPTS)
-				{
+				else if (active_tab == Tab::SCRIPTS) {
 					ImGui::Text("Scripts");
 					ImGui::SameLine();
 					ImGui::TextLinkOpenURL("Documentation", "https://github.com/IMXNOOBX/cs2-external-esp/blob/main/SCRIPTING.md");
 					ImGui::Separator();
 
-					ImGui::TextWrapped("Scripts load from the current directory and the scripts folder. btn_* functions become buttons. Use Load/Unload per script, or Refresh to rescan the folders.");
-					ImGui::Spacing();
-
 					if (ImGui::Button("Refresh"))
-					{
 						scripting::Scripting::Get().RefreshScripts();
-					}
 					ImGui::SetItemTooltip("Rescan the current directory and scripts folder");
 
 					const auto& scripts = scripting::Scripting::Get().GetScripts();
-
 					int loaded_count = 0;
-					for (const auto& script : scripts)
-					{
+					for (const auto& script : scripts) {
 						if (script.loaded)
-							loaded_count++;
+							++loaded_count;
 					}
 
 					ImGui::SameLine();
-					ImGui::TextDisabled("%d/%d loaded", loaded_count, (int)scripts.size());
-
-					ImGui::Spacing();
+					ImGui::TextDisabled("%d/%d loaded", loaded_count, static_cast<int>(scripts.size()));
 					ImGui::Separator();
 
-					if (scripts.empty())
-					{
-						ImGui::TextWrapped("No scripts found. Add .sl files to the current directory or a scripts folder.");
-					}
-
-					for (const auto& script : scripts)
-					{
+					for (const auto& script : scripts) {
 						ImGui::PushID(script.path.c_str());
 
-						if (ImGui::TextLink(script.name.c_str()))
-						{
+						if (ImGui::TextLink(script.name.c_str())) {
 							const auto result = reinterpret_cast<intptr_t>(ShellExecuteA(
-								nullptr,
-								"open",
-								script.path.c_str(),
-								nullptr,
-								nullptr,
-								SW_SHOWNORMAL));
-
+								nullptr, "open", script.path.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
 							if (result <= 32)
 								LOGF(WARNING, "Failed to open {}", script.path);
 						}
-						ImGui::SetItemTooltip("Open %s", script.path.c_str());
 
 						ImGui::SameLine();
-
-						bool toggled = false;
-						if (script.loaded)
-						{
+						if (script.loaded) {
 							if (ImGui::SmallButton("Unload"))
-							{
 								scripting::Scripting::Get().UnloadScript(script.path);
-								toggled = true;
-							}
-						}
-						else
-						{
+						} else {
 							if (ImGui::SmallButton("Load"))
-							{
 								scripting::Scripting::Get().LoadScript(script.path);
-								toggled = true;
-							}
 						}
 
-						if (toggled)
-						{
-							ImGui::Separator();
-							ImGui::PopID();
-							continue;
-						}
-
-						if (!script.loaded)
-						{
-							ImGui::SameLine();
-							ImGui::TextDisabled("Unloaded");
-							ImGui::Separator();
-							ImGui::PopID();
-							continue;
-						}
-
-						if (script.buttons.empty())
-						{
-							ImGui::SameLine();
-							ImGui::TextDisabled("No btn_ functions");
-							ImGui::Separator();
-							ImGui::PopID();
-							continue;
-						}
-
-						float available_width = ImGui::GetContentRegionAvail().x;
-						float button_width = 150.0f;
-						float spacing = ImGui::GetStyle().ItemSpacing.x;
-						int buttons_per_row = (int)((available_width + spacing) / (button_width + spacing));
-						if (buttons_per_row < 1) buttons_per_row = 1;
-
-						int col = 0;
-						for (const auto& button : script.buttons)
-						{
-							if (col > 0 && col < buttons_per_row)
-								ImGui::SameLine();
-
-							if (ImGui::Button(button.label.c_str(), ImVec2(button_width, 30)))
-							{
+						for (const auto& button : script.buttons) {
+							if (ImGui::Button(button.label.c_str(), ImVec2(150.f, 30.f)))
 								scripting::Scripting::Get().ExecuteFunction(script.path, button.function);
-								LOGF(VERBOSE, "Executed {}.{}", script.name, button.function);
-							}
-
-							col++;
-							if (col >= buttons_per_row) col = 0;
 						}
 
 						ImGui::Separator();
 						ImGui::PopID();
 					}
 				}
-				else if (active_tab == Tab::SETTINGS)
-				{
+				else if (active_tab == Tab::SETTINGS) {
 					ImGui::Spacing();
 					ImGui::Text("Misc");
 					ImGui::Separator();
 
-					if (ImGui::Checkbox("Streamproof", &cfg::settings::streamproof))
-					{
+					if (ImGui::Checkbox("Streamproof", &cfg::settings::streamproof)) {
 						Window::SetAffinity(
 							Window::hwnd,
 							cfg::settings::streamproof ? WindowAffinity::Invisible : WindowAffinity::Disabled
@@ -475,49 +392,21 @@ void Menu::RenderImpl() {
 						Window::vsync = cfg::settings::vsync;
 
 					ImGui::Checkbox("Free CPU", &cfg::settings::free_cpu);
-					ImGui::SetItemTooltip("Let the CPU sleep to Free Resources\nNOTE: might cause performance issues in lower end computers!");
-
 					ImGui::SliderInt("FPS Limit", &cfg::settings::fps_limit, 0, 1000, cfg::settings::fps_limit == 0 ? "Unlimited" : "%d");
-					ImGui::SetItemTooltip("Limits how many frames per second the overlay renders (0 = unlimited)\nCtrl+Click the slider to type an exact value\nNOTE: has no effect while VSync is enabled");
-
-					ImGui::Text("Notes");
-					ImGui::Separator();
-					ImGui::TextWrapped(
-						"If you experience bad performance/lag try the following:\n"
-						"\t- Disable ESP VSync: Look up > VSync: Un-Check\n"
-						"\t- Disable VSync in game: ...Advanced Video > V-Sync: Disabled\n"
-						"\t- Last Resort: Disable \"Free CPU\" option, it will inpact on your overall performace, but improve latency\n"
-					);
 
 #ifdef _DEBUG
 					ImGui::Text("Dev");
 					ImGui::Separator();
-
-					if (ImGui::Checkbox("Console", &cfg::dev::console))
-						if (!cfg::dev::console) LogHelper::Free();
-
-					static int key_out;
-					if (ImGui::Button("Open Menu Key"))
-					{
-						for (int i = ImGuiKey_NamedKey_BEGIN; i < ImGuiKey_NamedKey_END; i++)
-						{
-							if (ImGui::IsKeyPressed((ImGuiKey)i))
-							{
-								key_out = i;
-								LOGF(VERBOSE, "Changed the open menu key to {}", key_out);
-								break;
-							}
-						}
-					}
-
+					if (ImGui::Checkbox("Console", &cfg::dev::console) && !cfg::dev::console)
+						LogHelper::Free();
 					ImGui::SliderInt("Cache Refresh Rate", &cfg::dev::cache_refresh_rate, 0, 100, "%dms");
 					ImGui::Checkbox("Force Show Flags", &cfg::dev::force_show_flags);
 #endif
 				}
 			}
-			ImGui::EndChild(); // ##tab_content
+			ImGui::EndChild();
 		}
-		ImGui::EndChild(); // ##main_split
+		ImGui::EndChild();
 	}
 
 	ImGui::End();
@@ -527,73 +416,19 @@ void Menu::SetupStyles() {
 	ImGuiStyle& style = ImGui::GetStyle();
 	style.Colors[ImGuiCol_Text] = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
 	style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
-
 	style.Colors[ImGuiCol_WindowBg] = ImColor(10, 10, 10);
 	style.Colors[ImGuiCol_ChildBg] = ImColor(10, 10, 10);
-	style.Colors[ImGuiCol_PopupBg] = ImVec4(0.13f, 0.14f, 0.15f, 1.00f);
 	style.Colors[ImGuiCol_Border] = ImColor(50, 50, 50);
-	style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-
 	style.Colors[ImGuiCol_FrameBg] = ImColor(75, 75, 75);
-	style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.38f, 0.38f, 0.38f, 1.00f);
-	style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.67f, 0.67f, 0.67f, 0.39f);
-	style.Colors[ImGuiCol_TitleBg] = ImVec4(0.08f, 0.08f, 0.09f, 1.00f);
-	style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.08f, 0.08f, 0.09f, 1.00f);
-	style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.00f, 0.00f, 0.00f, 0.51f);
-
-	style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.14f, 0.14f, 0.14f, 1.00f);
-	style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.02f, 0.02f, 0.02f, 0.53f);
-	style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
-	style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.41f, 0.41f, 0.41f, 1.00f);
-	style.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.51f, 0.51f, 0.51f, 1.00f);
-	style.Colors[ImGuiCol_CheckMark] = ImVec4(0.11f, 0.64f, 0.92f, 1.00f);
-
-	style.Colors[ImGuiCol_SliderGrab] = ImVec4(0.11f, 0.64f, 0.92f, 1.00f);
-	style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.08f, 0.50f, 0.72f, 1.00f);
-
-	style.Colors[ImGuiCol_Button] = ImVec4(0.25f, 0.25f, 0.25f, 1.00f);
-	style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.38f, 0.38f, 0.38f, 1.00f);
-	style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.67f, 0.67f, 0.67f, 0.39f);
-	style.Colors[ImGuiCol_Header] = ImVec4(0.22f, 0.22f, 0.22f, 1.00f);
-	style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.25f, 0.25f, 0.25f, 1.00f);
-	style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.67f, 0.67f, 0.67f, 0.39f);
-	style.Colors[ImGuiCol_Separator] = style.Colors[ImGuiCol_Border];
-	style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.41f, 0.42f, 0.44f, 1.00f);
-	style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.26f, 0.59f, 0.98f, 0.95f);
-
-	style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-	style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.29f, 0.30f, 0.31f, 0.67f);
-	style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(0.29f, 0.30f, 0.31f, 0.95f);
-
-	style.Colors[ImGuiCol_Tab] = ImVec4(0.08f, 0.08f, 0.09f, 0.83f);
-	style.Colors[ImGuiCol_TabHovered] = ImVec4(0.33f, 0.34f, 0.36f, 0.83f);
 	style.Colors[ImGuiCol_TabActive] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-	style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.08f, 0.08f, 0.09f, 1.00f);
-	style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.13f, 0.14f, 0.15f, 1.00f);
-	style.Colors[ImGuiCol_PlotLines] = ImVec4(0.61f, 0.61f, 0.61f, 1.00f);
-	style.Colors[ImGuiCol_PlotLinesHovered] = ImVec4(1.00f, 0.43f, 0.35f, 1.00f);
-	style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.90f, 0.70f, 0.00f, 1.00f);
-	style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(1.00f, 0.60f, 0.00f, 1.00f);
-	style.Colors[ImGuiCol_TextSelectedBg] = ImVec4(0.26f, 0.59f, 0.98f, 0.35f);
-	style.Colors[ImGuiCol_DragDropTarget] = ImVec4(0.11f, 0.64f, 0.92f, 1.00f);
-	style.Colors[ImGuiCol_NavHighlight] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-	style.Colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
-	style.Colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
-	style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.35f);
-
 	style.FrameBorderSize = 1.0f;
-
-	// Window & Frame
 	style.WindowRounding = 12.f;
 	style.ChildRounding = 10.f;
-
 	style.FrameRounding = 5.f;
 	style.PopupRounding = 5.f;
-
 	style.GrabRounding = 3.f;
 
-	auto& io = ImGui::GetIO();
-
+	ImGuiIO& io = ImGui::GetIO();
 	io.Fonts->Clear();
 	io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 16.0f);
 
@@ -602,31 +437,23 @@ void Menu::SetupStyles() {
 	merge_icon_cfg.MergeMode = true;
 	merge_icon_cfg.GlyphOffset = Vec2_t(0, 3.5f);
 
-	// the icons will use the size specified when getting added so it ignores the base size
 	static const ImWchar icon_ranges[] = { 0xE100, 0xE108, 0 };
 	io.Fonts->AddFontFromMemoryTTF(icons_font, icons_font_len, 20.f, &merge_icon_cfg, icon_ranges);
 }
 
 void Menu::RenderStartupHelpImpl() {
 	static bool has_opened_menu = false;
-
 	if (has_opened_menu)
 		return;
 
-	auto& io = ImGui::GetIO();
-	auto screen = io.DisplaySize;
-	auto d = ImGui::GetBackgroundDrawList();
+	ImGuiIO& io = ImGui::GetIO();
+	const ImVec2 screen = io.DisplaySize;
+	ImDrawList* d = ImGui::GetBackgroundDrawList();
 
 	if (Renderer::IsOpen())
 		has_opened_menu = true;
 
-	auto help = "To OPEN the menu, Use Insert or Right Shift keys"
-		"\n\t\t\t\tTo CLOSE, press the End key";
-	auto size = ImGui::CalcTextSize(help);
-
-	d->AddText(
-		ImVec2(screen.x / 2 - size.x / 2, 80),
-		IM_COL32(255, 255, 255, 255),
-		help
-	);
+	constexpr const char* help = "To OPEN the menu, Use Insert or Right Shift keys\nTo CLOSE, press the End key";
+	const ImVec2 size = ImGui::CalcTextSize(help);
+	d->AddText(ImVec2(screen.x * 0.5f - size.x * 0.5f, 80.f), IM_COL32(255, 255, 255, 255), help);
 }
